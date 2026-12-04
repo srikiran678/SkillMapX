@@ -83,7 +83,7 @@ async def upload_resume(
         "file_name": resume.file_name,
         "file_size_bytes": resume.file_size_bytes,
         "page_count": parsed.page_count,
-        "raw_text_length": parsed.raw_text_length,
+        "raw_text_length": resume.raw_text_length,
         "parse_status": resume.parse_status,
         "extracted_text_preview": parsed.text[:500],
     }

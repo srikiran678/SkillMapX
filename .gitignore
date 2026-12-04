@@ -19,6 +19,8 @@ venv/
 *.db
 *.sqlite
 *.sqlite3
+.local_storage/
+.e2e_token.txt
 
 # Environment & Secrets
 .env
