@@ -132,7 +132,7 @@ export function ProjectRecommendationsPage() {
                 <Link
                   key={p.id}
                   to={`/projects/${p.id}`}
-                  className="rounded-xl border border-slate-400/15 bg-[#060B18] p-4 hover:border-cyan-400/40"
+                  className="rounded-xl border border-[#1C2947] bg-[#080E1E] p-4 hover:border-cyan-400/40"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-white">{p.title}</span>
@@ -154,7 +154,7 @@ export function ProjectRecommendationsPage() {
               {templatesQuery.data?.items.map((tpl) => (
                 <div
                   key={tpl.id}
-                  className="flex flex-col justify-between space-y-3 rounded-xl border border-slate-400/15 bg-[#060B18] p-4"
+                  className="flex flex-col justify-between space-y-3 rounded-xl border border-[#1C2947] bg-[#080E1E] p-4"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
@@ -266,10 +266,10 @@ export function ProjectWorkspacePage() {
                 <button
                   key={m.id || idx}
                   onClick={() => toggleMilestone(idx)}
-                  className="flex w-full items-center gap-2.5 rounded-lg border border-slate-400/15 bg-[#060B18] p-3 text-left text-xs text-slate-200 hover:border-cyan-400/40"
+                  className="flex w-full items-center gap-2.5 rounded-lg border border-[#1C2947] bg-[#080E1E] p-3 text-left text-xs text-slate-200 hover:border-cyan-400/40"
                 >
                   {m.done ? (
-                    <CheckSquare className="h-4 w-4 text-emerald-400" />
+                    <CheckSquare className="h-4 w-4 text-cyan-400" />
                   ) : (
                     <Square className="h-4 w-4 text-slate-500" />
                   )}
@@ -285,20 +285,20 @@ export function ProjectWorkspacePage() {
               value={repoUrl}
               onChange={(e) => setRepoUrl(e.target.value)}
               placeholder="GitHub Repository URL"
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white"
             />
             <input
               value={demoUrl}
               onChange={(e) => setDemoUrl(e.target.value)}
               placeholder="Live Demo URL (optional)"
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white"
             />
             <textarea
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Architecture notes, test coverage, and acceptance criteria verification..."
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white"
             />
             <Button
               disabled={notes.trim().length < 5 || submitMutation.isPending}

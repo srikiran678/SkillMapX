@@ -17,7 +17,7 @@ from app.models.learning import (
     ProjectTemplate,
     StudentProject,
 )
-from app.models.student_state import Resume, ResumeExtraction, StudentSkill
+from app.models.student_state import CareerRecommendation, Resume, ResumeExtraction, StudentSkill
 from app.models.system import AdminSetting, AgentEvent, AgentRun, AuditLog, ProgressSnapshot
 
 __all__ = [
@@ -29,6 +29,7 @@ __all__ = [
     "AssessmentAttempt",
     "AssessmentQuestion",
     "AuditLog",
+    "CareerRecommendation",
     "CareerRequirement",
     "CareerRole",
     "LearningPlan",

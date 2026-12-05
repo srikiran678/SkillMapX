@@ -1,6 +1,8 @@
-import React from 'react'
-import { AlertCircle, CheckCircle2, Inbox, Loader2 } from 'lucide-react'
+import React, { useState } from 'react'
+import { Link, type LinkProps } from 'react-router-dom'
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, Sparkles } from 'lucide-react'
 import { clsx } from 'clsx'
+import { evaluatePasswordStrength } from '@/lib/passwordStrength'
 
 export function SurfaceCard({
   children,
@@ -12,7 +14,7 @@ export function SurfaceCard({
   return (
     <div
       className={clsx(
-        'rounded-xl border border-slate-400/15 bg-[#0D1526] p-5 shadow-panel',
+        'rounded-xl border border-[#1C2947] bg-[#0C1427] p-5 shadow-panel transition-colors',
         className,
       )}
     >
@@ -24,30 +26,48 @@ export function SurfaceCard({
 export function Badge({
   children,
   variant = 'neutral',
+  className,
 }: {
   children: React.ReactNode
   variant?: 'neutral' | 'cyan' | 'blue' | 'violet' | 'emerald' | 'amber' | 'rose'
+  className?: string
 }) {
   const styles: Record<string, string> = {
-    neutral: 'border-slate-500/30 bg-slate-800/70 text-slate-300',
-    cyan: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300',
-    blue: 'border-blue-500/30 bg-blue-500/10 text-blue-300',
-    violet: 'border-violet-500/30 bg-violet-500/10 text-violet-300',
-    emerald: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-    amber: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
-    rose: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
+    neutral: 'border-[#26365D] bg-[#121D36] text-slate-300',
+    cyan: 'border-cyan-400/30 bg-cyan-500/10 text-cyan-300',
+    blue: 'border-blue-400/30 bg-blue-500/10 text-blue-300',
+    violet: 'border-violet-400/35 bg-violet-500/15 text-violet-200',
+    emerald: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300',
+    amber: 'border-amber-400/30 bg-amber-500/10 text-amber-300',
+    rose: 'border-rose-400/30 bg-rose-500/10 text-rose-300',
   }
   return (
     <span
       className={clsx(
-        'inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-[11px] font-medium',
         styles[variant],
+        className,
       )}
     >
       {children}
     </span>
   )
 }
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'light'
+
+const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
+  primary:
+    'bg-gradient-to-r from-violet-600 to-blue-600 text-white font-semibold shadow-sm hover:from-violet-500 hover:to-blue-500 active:from-violet-700 active:to-blue-700',
+  secondary:
+    'bg-[#111B33] text-slate-100 border border-[#26365D] font-medium hover:border-blue-400/50 hover:bg-[#172342]',
+  ghost: 'text-slate-300 font-medium hover:text-white hover:bg-[#121D36]',
+  danger: 'bg-rose-500/10 text-rose-300 border border-rose-500/30 font-medium hover:bg-rose-500/20',
+  light: 'bg-white text-slate-900 font-semibold hover:bg-slate-100 shadow-sm',
+}
+
+const BUTTON_BASE =
+  'inline-flex min-h-[38px] items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50'
 
 export function Button({
   children,
@@ -56,24 +76,12 @@ export function Button({
   disabled,
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
+  variant?: ButtonVariant
 }) {
-  const variants: Record<string, string> = {
-    primary:
-      'bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-semibold hover:from-cyan-400 hover:to-blue-500 shadow-glow',
-    secondary:
-      'bg-[#131E33] text-slate-100 border border-slate-400/20 hover:border-cyan-400/40 hover:bg-[#192742]',
-    ghost: 'text-slate-300 hover:text-white hover:bg-slate-800/60',
-    danger: 'bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25',
-  }
   return (
     <button
       disabled={disabled}
-      className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm transition-all disabled:cursor-not-allowed disabled:opacity-50',
-        variants[variant],
-        className,
-      )}
+      className={clsx(BUTTON_BASE, BUTTON_VARIANTS[variant], className)}
       {...props}
     >
       {children}
@@ -81,11 +89,104 @@ export function Button({
   )
 }
 
-export function LoadingState({ label = 'Loading SkillMap X data...' }: { label?: string }) {
+export function LinkButton({
+  children,
+  variant = 'primary',
+  className,
+  ...props
+}: LinkProps & {
+  variant?: ButtonVariant
+  className?: string
+}) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-slate-400/10 bg-[#0D1526]/70 py-14 text-slate-400">
-      <Loader2 className="h-6 w-6 animate-spin text-cyan-400" />
-      <p className="text-sm">{label}</p>
+    <Link className={clsx(BUTTON_BASE, BUTTON_VARIANTS[variant], className)} {...props}>
+      {children}
+    </Link>
+  )
+}
+
+export function PasswordField({
+  id,
+  label,
+  error,
+  placeholder = '••••••••',
+  autoComplete,
+  inputProps,
+}: {
+  id: string
+  label: string
+  error?: string
+  placeholder?: string
+  autoComplete?: string
+  inputProps: React.InputHTMLAttributes<HTMLInputElement>
+}) {
+  const [visible, setVisible] = useState(false)
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type={visible ? 'text' : 'password'}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          {...inputProps}
+          className={clsx(
+            'w-full rounded-lg border border-[#24345A] bg-[#070D1D] py-2.5 pl-3.5 pr-10 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:outline-none',
+            inputProps.className,
+          )}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-200"
+        >
+          {visible ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+        </button>
+      </div>
+      {error && (
+        <p id={`${id}-error`} className="mt-1.5 text-xs text-rose-400">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function PasswordStrengthMeter({ password }: { password: string }) {
+  const { score, label, colorClass } = evaluatePasswordStrength(password)
+  if (!password) return null
+  return (
+    <div className="mt-2 space-y-1">
+      <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+        {[1, 2, 3, 4].map((level) => (
+          <div
+            key={level}
+            className={clsx(
+              'h-1 rounded-full transition-colors',
+              score >= level ? colorClass : 'bg-[#1C2947]',
+            )}
+          />
+        ))}
+      </div>
+      <div className="flex items-center justify-between text-[11px] text-slate-400">
+        <span>Password strength: {label}</span>
+        <span>8+ chars, mixed case &amp; numbers</span>
+      </div>
+    </div>
+  )
+}
+
+export function LoadingState({ label = 'Loading SkillMap X workspace...' }: { label?: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-[#1C2947] bg-[#0C1427] py-14 text-slate-400">
+      <Loader2 className="h-5 w-5 animate-spin text-blue-400" />
+      <p className="text-xs font-medium">{label}</p>
     </div>
   )
 }
@@ -100,10 +201,10 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-start justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-rose-200 sm:flex-row sm:items-center"
+      className="flex flex-col items-start justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 text-rose-200 sm:flex-row sm:items-center"
     >
       <div className="flex items-start gap-3">
-        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
         <p className="text-sm">{message}</p>
       </div>
       {onRetry && (
@@ -125,10 +226,10 @@ export function EmptyState({
   action?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-600/40 bg-[#0D1526]/50 px-6 py-12 text-center">
-      <Inbox className="h-8 w-8 text-slate-500" />
-      <h3 className="text-base font-semibold text-slate-200">{title}</h3>
-      <p className="max-w-md text-sm text-slate-400">{description}</p>
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[#24345A] bg-[#091021] px-6 py-10 text-center">
+      <Sparkles className="h-6 w-6 text-violet-400" />
+      <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
+      <p className="max-w-md text-xs leading-relaxed text-slate-400">{description}</p>
       {action}
     </div>
   )
@@ -136,8 +237,8 @@ export function EmptyState({
 
 export function SuccessNotice({ message }: { message: string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-200">
-      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+    <div className="flex items-start gap-2.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 text-sm text-cyan-100">
+      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
       <span>{message}</span>
     </div>
   )

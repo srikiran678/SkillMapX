@@ -8,13 +8,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_profile
 from app.core.exceptions import AppError
+from app.core.rate_limit import enforce_standard_rate_limit
 from app.db.session import get_db
 from app.models.catalog import CareerRequirement, CareerRole, Skill
 from app.models.identity import Profile
 from app.schemas.api import CareerCompareIn, CareerSelectIn
+from app.services.market_skills import (
+    fetch_live_market_data,
+    get_cached_career_suggestions,
+    sync_market_skills_for_career,
+)
 from app.services.readiness_service import compute_and_optionally_snapshot_readiness
 
 router = APIRouter(prefix="/careers", tags=["Careers"])
+
+
+def get_market_fetcher():
+    return fetch_live_market_data
 
 
 @router.get("")
@@ -36,9 +46,14 @@ async def list_careers(
     items = all_rows[start : start + page_size]
 
     reqs_all = list((await db.execute(select(CareerRequirement))).scalars().all())
+    skills_by_id = {s.id: s for s in (await db.execute(select(Skill))).scalars().all()}
     req_counts: dict[str, int] = {}
-    for r in reqs_all:
+    req_skill_names: dict[str, list[str]] = {}
+    for r in sorted(reqs_all, key=lambda x: float(x.importance_weight), reverse=True):
         req_counts[r.career_id] = req_counts.get(r.career_id, 0) + 1
+        sk = skills_by_id.get(r.skill_id)
+        if sk:
+            req_skill_names.setdefault(r.career_id, []).append(sk.name)
 
     return {
         "items": [
@@ -52,6 +67,7 @@ async def list_careers(
                 "portfolio_suggestions": c.portfolio_suggestions,
                 "is_seeded": c.is_seeded,
                 "skill_count": req_counts.get(c.id, 0),
+                "required_skill_names": req_skill_names.get(c.id, []),
                 "benchmark_disclaimer": "Reference benchmark curated by SkillMap X; editable by administrators.",
             }
             for c in items
@@ -155,3 +171,40 @@ async def select_target_career(
         snapshot_reason="target_career_selected",
     )
     return {"target_career_id": career.id, "career_title": career.title, "readiness": readiness}
+
+
+@router.get("/{career_id}/suggested-skills")
+async def get_career_suggested_skills(
+    career_id: str,
+    profile: Profile = Depends(get_current_profile),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    career = (
+        await db.execute(select(CareerRole).where(CareerRole.id == career_id))
+    ).scalar_one_or_none()
+    if career is None:
+        raise AppError("career_not_found", "Career role not found.", 404)
+    suggestions = await get_cached_career_suggestions(db, career=career, student_id=profile.id)
+    return {
+        "career_id": career.id,
+        "career_title": career.title,
+        "suggestions": suggestions,
+    }
+
+
+@router.post("/{career_id}/sync-market-skills")
+async def sync_live_market_skills(
+    career_id: str,
+    _: None = Depends(enforce_standard_rate_limit),
+    profile: Profile = Depends(get_current_profile),
+    db: AsyncSession = Depends(get_db),
+    fetcher=Depends(get_market_fetcher),
+) -> dict[str, Any]:
+    career = (
+        await db.execute(select(CareerRole).where(CareerRole.id == career_id))
+    ).scalar_one_or_none()
+    if career is None:
+        raise AppError("career_not_found", "Career role not found.", 404)
+    return await sync_market_skills_for_career(
+        db, career=career, student_id=profile.id, fetcher=fetcher
+    )

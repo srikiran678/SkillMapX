@@ -138,6 +138,11 @@ CREATE POLICY "progress_snapshots_owner" ON public.progress_snapshots
   FOR ALL USING (auth.uid() = student_id OR public.is_admin())
   WITH CHECK (auth.uid() = student_id OR public.is_admin());
 
+ALTER TABLE public.career_recommendations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "career_recs_owner" ON public.career_recommendations
+  FOR ALL USING (auth.uid() = student_id OR public.is_admin())
+  WITH CHECK (auth.uid() = student_id OR public.is_admin());
+
 ALTER TABLE public.agent_runs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "agent_runs_owner" ON public.agent_runs
   FOR SELECT USING (auth.uid() = student_id OR public.is_admin());

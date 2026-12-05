@@ -130,29 +130,33 @@ export function AdminDashboardPage() {
           <SurfaceCard className="space-y-3">
             <h2 className="text-base font-semibold text-white">Add Skill to Taxonomy</h2>
             <input
+              aria-label="Skill slug"
               value={skillSlug}
               onChange={(e) => setSkillSlug(e.target.value)}
               placeholder="slug (e.g., prompt-eval)"
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
             />
             <input
+              aria-label="Skill name"
               value={skillName}
               onChange={(e) => setSkillName(e.target.value)}
               placeholder="Skill Name"
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
             />
             <input
+              aria-label="Skill category"
               value={skillCategory}
               onChange={(e) => setSkillCategory(e.target.value)}
               placeholder="Category"
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
             />
             <textarea
+              aria-label="Skill description"
               rows={2}
               value={skillDesc}
               onChange={(e) => setSkillDesc(e.target.value)}
               placeholder="Competency description..."
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
             />
             <Button
               disabled={!skillSlug || !skillName || createSkillMutation.isPending}
@@ -168,7 +172,7 @@ export function AdminDashboardPage() {
               {runsQuery.data?.items.map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-400/15 bg-[#060B18] p-2.5 text-xs"
+                  className="flex items-center justify-between rounded-lg border border-[#1C2947] bg-[#080E1E] p-2.5 text-xs"
                 >
                   <div>
                     <div className="font-medium text-white">{r.agent_name}</div>
@@ -192,7 +196,7 @@ export function AdminDashboardPage() {
             {auditQuery.data?.items.map((a) => (
               <div
                 key={a.id}
-                className="flex items-center justify-between rounded border border-slate-400/10 bg-[#060B18] px-3 py-2"
+                className="flex items-center justify-between rounded border border-slate-400/10 bg-[#080E1E] px-3 py-2"
               >
                 <span className="font-mono text-cyan-300">{a.action}</span>
                 <span className="text-slate-400">

@@ -109,7 +109,7 @@ export function ProgressAnalyticsPage() {
           </SurfaceCard>
           <SurfaceCard>
             <div className="text-xs text-slate-400">Projects Completed</div>
-            <div className="mt-1 font-mono text-2xl font-bold text-emerald-400">
+            <div className="mt-1 font-mono text-2xl font-bold text-cyan-400">
               {data.activity_summary.projects_completed}
             </div>
           </SurfaceCard>
@@ -191,7 +191,7 @@ export function ProgressAnalyticsPage() {
             />
           )}
           {progressAgentMutation.data && (
-            <div className="space-y-2 rounded-lg border border-cyan-500/20 bg-[#060B18] p-3 text-xs text-slate-200">
+            <div className="space-y-2 rounded-lg border border-cyan-500/20 bg-[#080E1E] p-3 text-xs text-slate-200">
               <p>{progressAgentMutation.data.analysis.summary}</p>
               <ul className="list-disc pl-4 text-cyan-200">
                 {progressAgentMutation.data.analysis.next_actions.map((a, i) => (

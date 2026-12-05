@@ -28,7 +28,7 @@ if str(ROOT_DIR) not in sys.path:
 from database.seed.catalog_seed import seed_catalog  # noqa: E402
 
 from app.agents.gemini_client import GeminiClient, GeminiResult  # noqa: E402
-from app.api.v1 import agents_analytics, assessments, learning_projects, resumes  # noqa: E402
+from app.api.v1 import agents_analytics, assessments, learning_projects, profiles, resumes  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import get_engine, get_session_factory, reset_engine  # noqa: E402
@@ -41,6 +41,8 @@ from app.schemas.ai import (  # noqa: E402
     GeneratedQuestionSchema,
     LearningPlanOutput,
     LearningTaskPlanItem,
+    OnboardingAnalysisOutput,
+    OnboardingCareerRecItem,
     ProgressAnalysisOutput,
     ProjectRecommendationItem,
     ProjectRecommendationsOutput,
@@ -213,6 +215,29 @@ class FixtureGeminiClient(GeminiClient):
                 next_actions=["Complete active learning mission #1."],
                 summary="Consistent positive trajectory grounded in verified evidence.",
             )
+        elif response_schema is OnboardingAnalysisOutput:
+            parsed = OnboardingAnalysisOutput(
+                recommended_careers=[
+                    OnboardingCareerRecItem(
+                        career_slug="ai-engineer",
+                        career_name="AI Engineer",
+                        compatibility_score=78.0,
+                        explanation="Aligns with Python experience and AI Systems interests.",
+                        recommended_skills=["Python Programming", "LLM Engineering", "RAG & Agentic Workflows"],
+                        roadmap_summary="Start with Python verification, then complete FastAPI and RAG projects.",
+                    ),
+                    OnboardingCareerRecItem(
+                        career_slug="backend-developer",
+                        career_name="Backend Developer",
+                        compatibility_score=74.0,
+                        explanation="Strong match with API engineering and database foundations.",
+                        recommended_skills=["SQL & PostgreSQL", "FastAPI & REST APIs", "Testing & QA"],
+                        roadmap_summary="Verify SQL and API architecture before advancing to distributed scaling.",
+                    ),
+                ],
+                skill_recommendations=["Python Programming", "SQL & PostgreSQL", "FastAPI & REST APIs"],
+                initial_roadmap_summary="Focus on practical verification in Python and SQL during Week 1-2.",
+            )
         else:
             raise ValueError(f"Unsupported test schema: {response_schema}")
 
@@ -260,6 +285,7 @@ async def test_app() -> AsyncGenerator[dict[str, Any], None]:
     app.dependency_overrides[assessments.get_gemini_client] = lambda: fixture_gemini
     app.dependency_overrides[learning_projects.get_gemini_client] = lambda: fixture_gemini
     app.dependency_overrides[agents_analytics.get_gemini_client] = lambda: fixture_gemini
+    app.dependency_overrides[profiles.get_gemini_client] = lambda: fixture_gemini
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield {

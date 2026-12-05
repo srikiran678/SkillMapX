@@ -5,18 +5,41 @@
 @layer base {
   :root {
     --bg-foundation: #060b18;
-    --bg-surface: #0d1526;
-    --bg-surface-elevated: #131e33;
-    --border-subtle: rgba(148, 163, 184, 0.14);
-    --accent-cyan: #06b6d4;
+    --bg-surface: #0c1427;
+    --bg-surface-elevated: #121d36;
+    --border-subtle: #1c2947;
+    --border-strong: #2c3e66;
+    --accent-violet: #7c3aed;
     --accent-blue: #3b82f6;
-    --accent-violet: #8b5cf6;
+    --accent-cyan: #06b6d4;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
     background-color: var(--bg-foundation);
     color: #f1f5f9;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
@@ -28,22 +51,38 @@
 
 .surface-elevated {
   background-color: var(--bg-surface-elevated);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid var(--border-strong);
   border-radius: 0.75rem;
 }
 
-/* Custom subtle scrollbars */
+.surface-light {
+  background-color: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.875rem;
+  box-shadow: 0 12px 36px -18px rgba(2, 6, 23, 0.35);
+}
+
+/* Subtle network grid overlay */
+.bg-grid-midnight {
+  background-image:
+    linear-gradient(to right, rgba(30, 41, 59, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.28) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Refined scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: #060b18;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #1f2d52;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #33487d;
 }

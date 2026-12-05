@@ -9,7 +9,7 @@ interface AuthContextValue {
   isAuthenticated: boolean
   isSupabaseReady: boolean
   authError: string | null
-  refreshProfile: () => Promise<void>
+  refreshProfile: () => Promise<Profile | null>
   signOut: () => Promise<void>
   setLocalSessionToken: (token: string) => Promise<void>
 }
@@ -35,19 +35,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthTokenProvider(getActiveToken)
   }, [getActiveToken])
 
-  const refreshProfile = useCallback(async () => {
+  const refreshProfile = useCallback(async (): Promise<Profile | null> => {
     setAuthError(null)
     try {
       const token = await getActiveToken()
       if (!token) {
         setProfile(null)
-        return
+        return null
       }
       const p = await apiRequest<Profile>('/auth/session')
       setProfile(p)
+      return p
     } catch (err) {
       setProfile(null)
       setAuthError(err instanceof Error ? err.message : 'Session validation failed')
+      return null
     } finally {
       setIsLoading(false)
     }

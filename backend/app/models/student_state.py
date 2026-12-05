@@ -4,12 +4,14 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Integer,
     Numeric,
     String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -93,3 +95,29 @@ class ResumeExtraction(Base, UUIDTimestampMixin):
     missing_info: Mapped[list[str]] = mapped_column(JSONType(), nullable=False, default=list)
     user_corrected_data: Mapped[dict[str, Any] | None] = mapped_column(JSONType(), nullable=True)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CareerRecommendation(Base, UUIDTimestampMixin):
+    __tablename__ = "career_recommendations"
+    __table_args__ = (
+        CheckConstraint(
+            "compatibility_score >= 0 AND compatibility_score <= 100",
+            name="ck_career_rec_score",
+        ),
+    )
+
+    student_id: Mapped[str] = mapped_column(
+        GUID(), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    career_id: Mapped[str | None] = mapped_column(
+        GUID(), ForeignKey("career_roles.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    career_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    compatibility_score: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False, default=0.0)
+    explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    recommended_skills: Mapped[list[str]] = mapped_column(JSONType(), nullable=False, default=list)
+    roadmap_summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    is_ai_generated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    agent_run_id: Mapped[str | None] = mapped_column(
+        GUID(), ForeignKey("agent_runs.id", ondelete="SET NULL"), nullable=True
+    )

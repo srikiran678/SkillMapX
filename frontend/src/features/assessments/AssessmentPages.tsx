@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { AppShell } from '@/components/AppShell'
-import { Badge, Button, EmptyState, ErrorState, LoadingState, SurfaceCard } from '@/components/ui'
+import { Badge, Button, EmptyState, ErrorState, LinkButton, LoadingState, SurfaceCard } from '@/components/ui'
 import { apiRequest } from '@/lib/api'
 import type { Assessment, Skill } from '@/types/api'
 
@@ -97,7 +97,7 @@ export function AssessmentWorkspacePage() {
               aria-label="Select Skill"
               value={skillId}
               onChange={(e) => setSkillId(e.target.value)}
-              className="rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white"
             >
               <option value="">Choose skill (default first)...</option>
               {skillsQuery.data?.items.map((s) => (
@@ -110,7 +110,7 @@ export function AssessmentWorkspacePage() {
               aria-label="Select Difficulty"
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value as 'beginner' | 'intermediate' | 'advanced')}
-              className="rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white"
             >
               <option value="beginner">Beginner</option>
               <option value="intermediate">Intermediate</option>
@@ -145,7 +145,7 @@ export function AssessmentWorkspacePage() {
               {activeAssessment.questions?.map((q, idx) => (
                 <div
                   key={q.id}
-                  className="space-y-2.5 rounded-xl border border-slate-400/15 bg-[#060B18] p-4"
+                  className="space-y-2.5 rounded-xl border border-[#1C2947] bg-[#080E1E] p-4"
                 >
                   <div className="flex items-center justify-between text-xs text-slate-400">
                     <span>
@@ -160,7 +160,7 @@ export function AssessmentWorkspacePage() {
                       {q.options.map((opt) => (
                         <label
                           key={opt}
-                          className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-500/20 px-3 py-2 text-xs text-slate-200 hover:border-cyan-400/40"
+                          className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#1C2947] px-3 py-2 text-xs text-slate-200 hover:border-cyan-400/40"
                         >
                           <input
                             type="radio"
@@ -182,7 +182,7 @@ export function AssessmentWorkspacePage() {
                         return (
                           <label
                             key={opt}
-                            className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-500/20 px-3 py-2 text-xs text-slate-200"
+                            className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#1C2947] px-3 py-2 text-xs text-slate-200"
                           >
                             <input
                               type="checkbox"
@@ -210,7 +210,7 @@ export function AssessmentWorkspacePage() {
                       value={(responses[q.id] as string) || ''}
                       onChange={(e) => setResponses((prev) => ({ ...prev, [q.id]: e.target.value }))}
                       placeholder="Write your technical answer, pseudocode, or architectural reasoning..."
-                      className="w-full rounded-lg border border-slate-400/20 bg-[#0D1526] p-3 text-sm text-white"
+                      className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] p-3 text-sm text-white"
                     />
                   )}
                 </div>
@@ -247,7 +247,7 @@ export function AssessmentWorkspacePage() {
               {historyQuery.data.items.map((a) => (
                 <div
                   key={a.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-400/15 bg-[#060B18] p-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1C2947] bg-[#080E1E] p-3 text-xs"
                 >
                   <div>
                     <div className="font-medium text-white">{a.title}</div>
@@ -257,9 +257,13 @@ export function AssessmentWorkspacePage() {
                   </div>
                   <div className="flex items-center gap-2">
                     {a.latest_attempt && (
-                      <Link to={`/assessments/${a.latest_attempt.id}/results`}>
-                        <Badge variant="emerald">Score {a.latest_attempt.percentage}%</Badge>
-                      </Link>
+                      <LinkButton
+                        to={`/assessments/${a.latest_attempt.id}/results`}
+                        variant="ghost"
+                        className="min-h-0 px-2 py-1 text-xs text-cyan-300"
+                      >
+                        Score {a.latest_attempt.percentage}%
+                      </LinkButton>
                     )}
                     <Button variant="secondary" onClick={() => openExisting(a.id)} className="px-3 py-1 text-xs">
                       Retake
@@ -330,12 +334,10 @@ export function AssessmentResultsPage() {
             <p className="mt-1 text-sm text-slate-300">{r.overall_feedback}</p>
           </div>
           <div className="flex gap-2">
-            <Link to={`/skills/${r.skill_id}`}>
-              <Button variant="secondary">View Evidence</Button>
-            </Link>
-            <Link to="/dashboard">
-              <Button>Back to Dashboard</Button>
-            </Link>
+            <LinkButton to={`/skills/${r.skill_id}`} variant="secondary">
+              View Evidence
+            </LinkButton>
+            <LinkButton to="/dashboard">Back to Dashboard</LinkButton>
           </div>
         </SurfaceCard>
 

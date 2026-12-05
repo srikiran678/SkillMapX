@@ -135,46 +135,82 @@ export function ProfilePage() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <SurfaceCard className="space-y-3">
-            <h2 className="text-base font-semibold text-white">Identity & Portfolio Links</h2>
-            <input
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Full Name"
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
-            />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <h2 className="text-base font-semibold text-white">Identity &amp; Portfolio Links</h2>
+            <div>
+              <label htmlFor="profile-fullname" className="mb-1 block text-xs text-slate-300">
+                Full Name
+              </label>
               <input
-                value={degree}
-                onChange={(e) => setDegree(e.target.value)}
-                placeholder="Degree (e.g., B.Tech)"
-                className="rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
-              />
-              <input
-                value={branch}
-                onChange={(e) => setBranch(e.target.value)}
-                placeholder="Branch (e.g., CSE)"
-                className="rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+                id="profile-fullname"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Full Name"
+                className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
               />
             </div>
-            <input
-              value={githubUrl}
-              onChange={(e) => setGithubUrl(e.target.value)}
-              placeholder="GitHub URL"
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
-            />
-            <input
-              value={portfolioUrl}
-              onChange={(e) => setPortfolioUrl(e.target.value)}
-              placeholder="Portfolio URL"
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
-            />
-            <textarea
-              rows={3}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Short technical bio..."
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
-            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="profile-degree" className="mb-1 block text-xs text-slate-300">
+                  Degree
+                </label>
+                <input
+                  id="profile-degree"
+                  value={degree}
+                  onChange={(e) => setDegree(e.target.value)}
+                  placeholder="Degree (e.g., B.Tech)"
+                  className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
+                />
+              </div>
+              <div>
+                <label htmlFor="profile-branch" className="mb-1 block text-xs text-slate-300">
+                  Branch
+                </label>
+                <input
+                  id="profile-branch"
+                  value={branch}
+                  onChange={(e) => setBranch(e.target.value)}
+                  placeholder="Branch (e.g., CSE)"
+                  className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="profile-github" className="mb-1 block text-xs text-slate-300">
+                GitHub URL
+              </label>
+              <input
+                id="profile-github"
+                value={githubUrl}
+                onChange={(e) => setGithubUrl(e.target.value)}
+                placeholder="GitHub URL"
+                className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
+              />
+            </div>
+            <div>
+              <label htmlFor="profile-portfolio" className="mb-1 block text-xs text-slate-300">
+                Portfolio URL
+              </label>
+              <input
+                id="profile-portfolio"
+                value={portfolioUrl}
+                onChange={(e) => setPortfolioUrl(e.target.value)}
+                placeholder="Portfolio URL"
+                className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
+              />
+            </div>
+            <div>
+              <label htmlFor="profile-bio" className="mb-1 block text-xs text-slate-300">
+                Technical Bio
+              </label>
+              <textarea
+                id="profile-bio"
+                rows={3}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Short technical bio..."
+                className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
+              />
+            </div>
             <Button
               onClick={() => saveProfileMutation.mutate()}
               disabled={saveProfileMutation.isPending}
@@ -192,7 +228,7 @@ export function ProfilePage() {
               </p>
             </div>
 
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-cyan-500/40 bg-[#060B18] p-6 text-center hover:border-cyan-400">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-cyan-500/40 bg-[#080E1E] p-6 text-center hover:border-cyan-400">
               <Upload className="h-6 w-6 text-cyan-400" />
               <span className="text-xs text-slate-300">
                 {uploadMutation.isPending
@@ -224,7 +260,7 @@ export function ProfilePage() {
               {resumesQuery.data?.items.map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-400/15 bg-[#060B18] p-3 text-xs"
+                  className="flex items-center justify-between rounded-lg border border-[#1C2947] bg-[#080E1E] p-3 text-xs"
                 >
                   <button
                     onClick={() => setSelectedResumeId(r.id)}
@@ -367,23 +403,29 @@ export function SettingsPage() {
         <SurfaceCard className="space-y-4">
           <h2 className="text-base font-semibold text-white">Study Budget & Career Goals</h2>
           <div>
-            <label className="mb-1 block text-xs text-slate-300">Weekly Study Hours</label>
+            <label htmlFor="settings-hours" className="mb-1 block text-xs text-slate-300">
+              Weekly Study Hours
+            </label>
             <input
+              id="settings-hours"
               type="number"
               min={1}
               max={80}
               value={hours}
               onChange={(e) => setHours(Number(e.target.value) || 10)}
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-300">Career Goals</label>
+            <label htmlFor="settings-goals" className="mb-1 block text-xs text-slate-300">
+              Career Goals
+            </label>
             <textarea
+              id="settings-goals"
               rows={3}
               value={goals}
               onChange={(e) => setGoals(e.target.value)}
-              className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white"
             />
           </div>
           <Button onClick={() => savePrefs.mutate()} disabled={savePrefs.isPending}>

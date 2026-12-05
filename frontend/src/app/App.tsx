@@ -5,7 +5,14 @@ import { LoadingState } from '@/components/ui'
 import { AdminDashboardPage } from '@/features/admin/AdminDashboardPage'
 import { CareerReportPage, ProgressAnalyticsPage } from '@/features/analytics/AnalyticsPages'
 import { AssessmentResultsPage, AssessmentWorkspacePage } from '@/features/assessments/AssessmentPages'
-import { LandingPage, LoginPage, RegisterPage } from '@/features/auth/PublicPages'
+import {
+  AuthCallbackPage,
+  ForgotPasswordPage,
+  LandingPage,
+  LoginPage,
+  RegisterPage,
+  ResetPasswordPage,
+} from '@/features/auth/PublicPages'
 import { CareerComparisonPage, CareerExplorerPage } from '@/features/careers/CareerPages'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { LearningDashboardPage, LearningTaskDetailPage } from '@/features/learning/LearningPages'
@@ -28,7 +35,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth()
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#060B18] p-8">
+      <div className="min-h-dvh bg-[#060B18] p-8">
         <LoadingState label="Verifying SkillMap X session..." />
       </div>
     )
@@ -53,6 +60,9 @@ export function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
       <Route path="/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />

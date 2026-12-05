@@ -22,7 +22,7 @@ os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{E2E_DB.as_posix()}"
 os.environ["SUPABASE_JWT_SECRET"] = "e2e-test-jwt-secret-key-32-chars-min"
 os.environ["GEMINI_API_KEY"] = "e2e-fixture-key"
 
-from app.api.v1 import agents_analytics, assessments, learning_projects, resumes  # noqa: E402
+from app.api.v1 import agents_analytics, assessments, learning_projects, profiles, resumes  # noqa: E402
 from app.db.session import get_session_factory, init_db_models  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models.identity import Profile, UserPreference  # noqa: E402
@@ -59,6 +59,7 @@ def main() -> None:
     app.dependency_overrides[assessments.get_gemini_client] = lambda: fixture
     app.dependency_overrides[learning_projects.get_gemini_client] = lambda: fixture
     app.dependency_overrides[agents_analytics.get_gemini_client] = lambda: fixture
+    app.dependency_overrides[profiles.get_gemini_client] = lambda: fixture
     uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
 
 

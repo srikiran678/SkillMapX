@@ -222,3 +222,177 @@ async def test_complete_student_journey_and_cross_user_isolation(test_app):
     runs = await client.get("/api/v1/agents/runs", headers=headers_a)
     assert runs.status_code == 200
     assert len(runs.json()["items"]) >= 3
+
+
+@pytest.mark.asyncio
+async def test_extended_onboarding_and_ai_recommendations_isolation(test_app: dict) -> None:
+    client = test_app["client"]
+    headers_a = {"Authorization": f"Bearer {test_app['student_a_token']}"}
+    headers_b = {"Authorization": f"Bearer {test_app['student_b_token']}"}
+
+    # Unauthenticated rejection
+    assert (await client.get("/api/v1/profiles/me/recommendations")).status_code == 401
+    assert (await client.post("/api/v1/profiles/onboarding", json={})).status_code == 401
+
+    careers = (await client.get("/api/v1/careers?page_size=25")).json()["items"]
+    assert any(c["slug"] == "ai-agent-developer" for c in careers)
+    ai_career = next(c for c in careers if c["slug"] == "ai-engineer")
+
+    onboard_resp = await client.post(
+        "/api/v1/profiles/onboarding",
+        headers=headers_a,
+        json={
+            "full_name": "Aarav Sharma",
+            "college_name": "NIT Bengaluru",
+            "location": "Bengaluru, India",
+            "degree": "B.Tech",
+            "branch": "Computer Science",
+            "academic_year": "6th Semester",
+            "graduation_year": 2027,
+            "experience_level": "Intermediate",
+            "development_experience": "3+ full-stack or deployed projects",
+            "programming_languages": ["Python", "TypeScript"],
+            "preferred_programming_language": "Python",
+            "weekly_study_hours": 14,
+            "interests": ["AI Engineering", "Backend Development"],
+            "career_goals": "Build production agentic pipelines",
+            "target_companies": ["AI Startups"],
+            "target_salary": "Entry industry benchmark",
+            "preferred_industries": ["AI & ML Platforms"],
+            "post_grad_preference": "Employment",
+            "target_career_id": ai_career["id"],
+            "preferred_learning_methods": ["Hands-on Projects"],
+            "generate_ai_recommendations": True,
+        },
+    )
+    assert onboard_resp.status_code == 200
+    body = onboard_resp.json()
+    assert body["profile"]["college_name"] == "NIT Bengaluru"
+    assert body["profile"]["graduation_year"] == 2027
+    assert body["preferences"]["preferred_programming_language"] == "Python"
+    assert body["ai_status"] == "generated"
+    assert len(body["recommendations"]) >= 1
+
+    # Verify cross-user isolation on AI recommendations
+    recs_a = (await client.get("/api/v1/profiles/me/recommendations", headers=headers_a)).json()
+    recs_b = (await client.get("/api/v1/profiles/me/recommendations", headers=headers_b)).json()
+    assert len(recs_a) >= 1
+    assert recs_b == []
+
+
+@pytest.mark.asyncio
+async def test_direct_registration_skips_email_verification(test_app: dict, monkeypatch) -> None:
+    import httpx
+
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-secret-key")
+    get_settings.cache_clear()
+
+    captured_payloads: list[dict] = []
+
+    class DummyResp:
+        def __init__(self, status_code: int, data: dict) -> None:
+            self.status_code = status_code
+            self._data = data
+            self.text = str(data)
+
+        def json(self) -> dict:
+            return self._data
+
+    orig_post = httpx.AsyncClient.post
+
+    async def fake_post(self, url: str, *args, **kwargs):
+        if "auth/v1/admin/users" not in str(url):
+            return await orig_post(self, url, *args, **kwargs)
+        payload = kwargs.get("json") or {}
+        captured_payloads.append(payload)
+        if payload["email"] == "duplicate@test.edu":
+            return DummyResp(422, {"msg": "User already registered"})
+        return DummyResp(200, {"id": "11111111-1111-1111-1111-111111111111", "email": payload["email"]})
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+
+    client = test_app["client"]
+    res = await client.post(
+        "/api/v1/auth/register",
+        json={"full_name": "Direct Student", "email": "direct@test.edu", "password": "Password123"},
+    )
+    assert res.status_code == 201
+    assert res.json()["email_confirmed"] is True
+    assert captured_payloads[0]["email_confirm"] is True
+
+    dup = await client.post(
+        "/api/v1/auth/register",
+        json={"full_name": "Dup Student", "email": "duplicate@test.edu", "password": "Password123"},
+    )
+    assert dup.status_code == 409
+    get_settings.cache_clear()
+
+
+@pytest.mark.asyncio
+async def test_market_skill_sync_imports_and_suggests_skills(test_app: dict) -> None:
+    client = test_app["client"]
+    headers_a = {"Authorization": f"Bearer {test_app['student_a_token']}"}
+
+    skills = (await client.get("/api/v1/skills?page_size=100")).json()["items"]
+    slugs = {s["slug"] for s in skills}
+    assert {"kubernetes-orchestration", "mcp-tool-calling", "mlops-llmops", "nextjs-ssr"} <= slugs
+
+    careers = (await client.get("/api/v1/careers?page_size=25")).json()["items"]
+    ai_career = next(c for c in careers if c["slug"] == "ai-engineer")
+
+    # Unauthenticated rejection
+    assert (await client.get(f"/api/v1/careers/{ai_career['id']}/suggested-skills")).status_code == 401
+    assert (await client.post(f"/api/v1/careers/{ai_career['id']}/sync-market-skills")).status_code == 401
+
+    # Mock live fetcher inside ASGI test via app.dependency_overrides
+    from app.api.v1 import careers as careers_api
+
+    async def fake_market_fetcher(career_title: str):
+        del career_title
+        return (
+            [{"source": "Remotive Live Jobs", "status": "ok", "postings_scanned": 2}],
+            [
+                {
+                    "source": "Remotive Live Jobs",
+                    "title": "Senior AI & Rust Systems Engineer",
+                    "company": "Vertex Labs",
+                    "url": "https://example.com/job/1",
+                    "text": "Hiring AI Engineer with Python, Rust, Kubernetes, OpenTelemetry, and MCP tool calling.",
+                },
+                {
+                    "source": "Remotive Live Jobs",
+                    "title": "Applied LLM Platform Engineer",
+                    "company": "Delta Cloud",
+                    "url": "https://example.com/job/2",
+                    "text": "Need strong Python, RAG, Rust, and LLMOps eval harnesses.",
+                },
+            ],
+        )
+
+    app_ref = client._transport.app  # type: ignore[attr-defined]
+    app_ref.dependency_overrides[careers_api.get_market_fetcher] = lambda: fake_market_fetcher
+    try:
+        sync_resp = await client.post(
+            f"/api/v1/careers/{ai_career['id']}/sync-market-skills",
+            headers=headers_a,
+        )
+        assert sync_resp.status_code == 200
+        body = sync_resp.json()
+        assert body["postings_scanned"] == 2
+        assert body["created_skills_count"] >= 1  # rust-systems dynamically imported
+        suggestion_slugs = [s["slug"] for s in body["suggestions"]]
+        assert "rust-systems" in suggestion_slugs
+        assert "python" in suggestion_slugs
+
+        # Idempotent re-sync should not duplicate newly imported skill
+        resync = await client.post(
+            f"/api/v1/careers/{ai_career['id']}/sync-market-skills",
+            headers=headers_a,
+        )
+        assert resync.status_code == 200
+        assert resync.json()["created_skills_count"] == 0
+    finally:
+        app_ref.dependency_overrides.pop(careers_api.get_market_fetcher, None)

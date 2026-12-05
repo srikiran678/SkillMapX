@@ -1,0 +1,9 @@
+# SkillMap X
+
+> AI Skill Intelligence and Career Execution Platform for engineering students, graduates, and developers.
+
+## Core Capabilities
+- [Landing Page](/): Overview of verified skill intelligence, career roadmaps, and deterministic readiness scoring.
+- [Career Explorer](/careers): Weighted competency benchmarks across 12+ engineering and AI career paths.
+- [Skill Dependency Map](/skill-map): Directed acyclic graph (DAG) of technical prerequisites and mastery states.
+- [Practical Assessments](/assessments): Deterministic and rubric-grounded competency checks.

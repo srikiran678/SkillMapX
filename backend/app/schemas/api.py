@@ -3,7 +3,13 @@
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
+class AuthRegisterIn(BaseModel):
+    full_name: str = Field(min_length=2, max_length=255)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
 
 
 class ProfileOut(BaseModel):
@@ -15,6 +21,9 @@ class ProfileOut(BaseModel):
     degree: str | None = None
     branch: str | None = None
     academic_year: str | None = None
+    college_name: str | None = None
+    location: str | None = None
+    graduation_year: int | None = None
     experience_summary: str | None = None
     bio: str | None = None
     github_url: str | None = None
@@ -30,6 +39,9 @@ class ProfileUpdateIn(BaseModel):
     degree: str | None = Field(default=None, max_length=150)
     branch: str | None = Field(default=None, max_length=150)
     academic_year: str | None = Field(default=None, max_length=64)
+    college_name: str | None = Field(default=None, max_length=200)
+    location: str | None = Field(default=None, max_length=160)
+    graduation_year: int | None = Field(default=None, ge=1990, le=2040)
     experience_summary: str | None = Field(default=None, max_length=4000)
     bio: str | None = Field(default=None, max_length=2000)
     github_url: str | None = Field(default=None, max_length=512)
@@ -42,9 +54,16 @@ class PreferencesOut(BaseModel):
     user_id: str
     weekly_study_hours: int
     experience_level: str | None = None
+    development_experience: str | None = None
+    programming_languages: list[str] = Field(default_factory=list)
+    preferred_programming_language: str | None = None
     preferred_learning_methods: list[str]
     interests: list[str]
     career_goals: str | None = None
+    target_companies: list[str] = Field(default_factory=list)
+    target_salary: str | None = None
+    preferred_industries: list[str] = Field(default_factory=list)
+    post_grad_preference: str | None = None
     current_projects: list[dict[str, Any]]
     existing_certifications: list[str]
     notification_settings: dict[str, Any]
@@ -54,9 +73,16 @@ class PreferencesOut(BaseModel):
 class PreferencesUpdateIn(BaseModel):
     weekly_study_hours: int | None = Field(default=None, ge=1, le=100)
     experience_level: str | None = Field(default=None, max_length=64)
+    development_experience: str | None = Field(default=None, max_length=120)
+    programming_languages: list[str] | None = None
+    preferred_programming_language: str | None = Field(default=None, max_length=64)
     preferred_learning_methods: list[str] | None = None
     interests: list[str] | None = None
     career_goals: str | None = Field(default=None, max_length=4000)
+    target_companies: list[str] | None = None
+    target_salary: str | None = Field(default=None, max_length=120)
+    preferred_industries: list[str] | None = None
+    post_grad_preference: str | None = Field(default=None, max_length=64)
     current_projects: list[dict[str, Any]] | None = None
     existing_certifications: list[str] | None = None
     notification_settings: dict[str, Any] | None = None
@@ -73,15 +99,26 @@ class OnboardingSubmitIn(BaseModel):
     degree: str | None = Field(default=None, max_length=150)
     branch: str | None = Field(default=None, max_length=150)
     academic_year: str | None = Field(default=None, max_length=64)
+    college_name: str | None = Field(default=None, max_length=200)
+    location: str | None = Field(default=None, max_length=160)
+    graduation_year: int | None = Field(default=None, ge=1990, le=2040)
     experience_level: str | None = Field(default=None, max_length=64)
+    development_experience: str | None = Field(default=None, max_length=120)
+    programming_languages: list[str] = Field(default_factory=list)
+    preferred_programming_language: str | None = Field(default=None, max_length=64)
     weekly_study_hours: int = Field(default=10, ge=1, le=100)
     interests: list[str] = Field(default_factory=list)
     career_goals: str | None = None
+    target_companies: list[str] = Field(default_factory=list)
+    target_salary: str | None = Field(default=None, max_length=120)
+    preferred_industries: list[str] = Field(default_factory=list)
+    post_grad_preference: str | None = Field(default=None, max_length=64)
     target_career_id: str | None = None
     preferred_learning_methods: list[str] = Field(default_factory=list)
     current_projects: list[dict[str, Any]] = Field(default_factory=list)
     existing_certifications: list[str] = Field(default_factory=list)
     skills: list[OnboardingSkillInput] = Field(default_factory=list)
+    generate_ai_recommendations: bool = True
 
 
 class CareerCompareIn(BaseModel):
@@ -234,4 +271,17 @@ class SnapshotOut(BaseModel):
     skills_gap_count: int
     snapshot_reason: str
     recorded_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CareerRecommendationOut(BaseModel):
+    id: str
+    career_id: str | None
+    career_name: str
+    compatibility_score: float
+    explanation: str
+    recommended_skills: list[str]
+    roadmap_summary: str
+    is_ai_generated: bool
+    created_at: datetime
     model_config = ConfigDict(from_attributes=True)

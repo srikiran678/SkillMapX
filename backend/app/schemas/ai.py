@@ -121,3 +121,21 @@ class ProgressAnalysisOutput(BaseModel):
     bottlenecks: list[str] = Field(default_factory=list)
     next_actions: list[str] = Field(default_factory=list)
     summary: str
+
+
+class OnboardingCareerRecItem(BaseModel):
+    career_slug: str
+    career_name: str
+    compatibility_score: float = Field(ge=0.0, le=100.0)
+    explanation: str
+    recommended_skills: list[str] = Field(default_factory=list)
+    roadmap_summary: str
+
+
+class OnboardingAnalysisOutput(BaseModel):
+    recommended_careers: list[OnboardingCareerRecItem] = Field(min_length=1, max_length=4)
+    skill_recommendations: list[str] = Field(default_factory=list)
+    initial_roadmap_summary: str
+    distinction_note: str = (
+        "AI career recommendations are advisory based on your onboarding profile and distinct from verified assessment scores."
+    )

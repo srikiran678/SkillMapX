@@ -12,6 +12,7 @@ from app.schemas.ai import (
     CareerGuidanceOutput,
     GeneratedAssessmentOutput,
     LearningPlanOutput,
+    OnboardingAnalysisOutput,
     ProgressAnalysisOutput,
     ProjectRecommendationsOutput,
     ResumeAnalysisOutput,
@@ -304,5 +305,51 @@ class ProgressAnalysisAgent:
             input_payload={"snapshots_count": len(snapshots), "evidence_count": len(evidence_summary)},
             model_name=client.model_name,
             workflow=_exec,
+        )
+        return run, res.parsed
+
+
+class OnboardingAnalysisAgent:
+    AGENT_NAME = "onboarding_analysis_agent"
+
+    @classmethod
+    async def recommend(
+        cls,
+        db: AsyncSession,
+        client: GeminiClient,
+        *,
+        student_id: str,
+        profile_context: dict[str, Any],
+        available_careers: list[dict[str, str]],
+    ) -> tuple[AgentRun, OnboardingAnalysisOutput]:
+        raw_context = str(profile_context)
+        wrapped_context, flagged = detect_and_sanitize_untrusted(raw_context, label="onboarding_profile")
+        catalog_str = "\n".join(f"- {c['slug']}: {c['title']} ({c['category']})" for c in available_careers)
+        prompt = (
+            f"PromptVersion: {PROMPT_VERSION}\n"
+            f"Analyze the student's onboarding background, interests, and learning preferences.\n"
+            f"Recommend 3 matching careers from the catalog below with realistic compatibility scores (0-100), "
+            f"key skills to verify first, and a concise roadmap summary.\n"
+            f"Catalog:\n{catalog_str}\n\n"
+            f"Never fabricate verified skill proficiency; treat self-reported experience as unverified baseline.\n"
+            f"{wrapped_context}"
+        )
+
+        async def _exec(_: AgentRun) -> GeminiResult:
+            return await client.generate_structured(
+                system_instruction=SYSTEM_GUARDRAIL,
+                user_prompt=prompt,
+                response_schema=OnboardingAnalysisOutput,
+                temperature=0.25,
+            )
+
+        run, res = await AgentOrchestrator.execute_run(
+            db,
+            student_id=student_id,
+            agent_name=cls.AGENT_NAME,
+            input_payload={"careers_count": len(available_careers), "injection_flagged": flagged},
+            model_name=client.model_name,
+            workflow=_exec,
+            injection_flagged=flagged,
         )
         return run, res.parsed

@@ -7,6 +7,9 @@ export interface Profile {
   degree: string | null
   branch: string | null
   academic_year: string | null
+  college_name?: string | null
+  location?: string | null
+  graduation_year?: number | null
   experience_summary: string | null
   bio: string | null
   github_url: string | null
@@ -20,12 +23,31 @@ export interface UserPreferences {
   user_id: string
   weekly_study_hours: number
   experience_level: string | null
+  development_experience?: string | null
+  programming_languages?: string[]
+  preferred_programming_language?: string | null
   preferred_learning_methods: string[]
   interests: string[]
   career_goals: string | null
+  target_companies?: string[]
+  target_salary?: string | null
+  preferred_industries?: string[]
+  post_grad_preference?: string | null
   current_projects: Array<Record<string, unknown>>
   existing_certifications: string[]
   notification_settings: Record<string, unknown>
+}
+
+export interface CareerRecommendation {
+  id: string
+  career_id: string | null
+  career_name: string
+  compatibility_score: number
+  explanation: string
+  recommended_skills: string[]
+  roadmap_summary: string
+  is_ai_generated: boolean
+  created_at: string
 }
 
 export interface CareerRole {
@@ -38,6 +60,7 @@ export interface CareerRole {
   portfolio_suggestions: Array<{ title: string; difficulty: string }>
   is_seeded: boolean
   skill_count?: number
+  required_skill_names?: string[]
   benchmark_disclaimer?: string
 }
 
@@ -187,4 +210,32 @@ export interface StudentProject {
   prerequisite_warnings: string[]
   milestone_progress: Array<{ id: string; title: string; done: boolean }>
   spec: Record<string, unknown>
+}
+
+export interface DemandingSkillSuggestion {
+  skill_id: string
+  slug: string
+  skill_name: string
+  category: string
+  difficulty: string
+  career_relevance: string | null
+  demand_mentions: number
+  demand_score: number
+  imported_new: boolean
+  student_status: 'mastered' | 'developing' | 'missing'
+  verified_pct: number
+  self_reported_pct: number
+  recommended_action: string
+  sample_postings: Array<{ title: string; company: string; source: string; url: string }>
+}
+
+export interface MarketSyncResult {
+  career_id: string
+  career_title: string
+  sources_checked: Array<{ source: string; status: string; postings_scanned: number }>
+  postings_scanned: number
+  created_skills_count: number
+  added_to_role_count: number
+  updated_role_weights_count: number
+  suggestions: DemandingSkillSuggestion[]
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppShell } from '@/components/AppShell'
-import { Badge, Button, EmptyState, ErrorState, LoadingState, SuccessNotice, SurfaceCard } from '@/components/ui'
+import { Badge, Button, EmptyState, ErrorState, LinkButton, LoadingState, SuccessNotice, SurfaceCard } from '@/components/ui'
 import { apiRequest } from '@/lib/api'
 import type { LearningPlan, LearningTask } from '@/types/api'
 
@@ -50,9 +50,10 @@ export function LearningDashboardPage() {
           </div>
           <div className="flex items-center gap-2">
             <select
+              aria-label="Select learning plan cadence"
               value={cadence}
               onChange={(e) => setCadence(e.target.value as 'daily' | 'weekly' | 'monthly')}
-              className="rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white"
             >
               <option value="daily">Daily Plan</option>
               <option value="weekly">Weekly Plan</option>
@@ -94,7 +95,7 @@ export function LearningDashboardPage() {
                 <Link
                   key={t.id}
                   to={`/learning/tasks/${t.id}`}
-                  className="flex flex-col justify-between gap-2 rounded-lg border border-slate-400/15 bg-[#060B18] p-3.5 hover:border-cyan-400/40 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-2 rounded-lg border border-[#1C2947] bg-[#080E1E] p-3.5 hover:border-cyan-400/40 sm:flex-row sm:items-center"
                 >
                   <div>
                     <div className="flex items-center gap-2">
@@ -196,17 +197,19 @@ export function LearningTaskDetailPage() {
         <SurfaceCard className="space-y-3">
           <h2 className="text-base font-semibold text-white">Submit Practical Exercise Evidence</h2>
           <input
+            aria-label="Optional artifact URL"
             value={artifactUrl}
             onChange={(e) => setArtifactUrl(e.target.value)}
             placeholder="Optional GitHub PR / Gist / Demo URL"
-            className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+            className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
           />
           <textarea
+            aria-label="Exercise solution summary"
             rows={4}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Summarize your solution, implementation notes, and verification steps..."
-            className="w-full rounded-lg border border-slate-400/20 bg-[#060B18] px-3 py-2 text-sm text-white"
+            className="w-full rounded-lg border border-[#1C2947] bg-[#080E1E] px-3 py-2 text-sm text-white placeholder:text-slate-400"
           />
           {submitMutation.isError && (
             <ErrorState
@@ -218,9 +221,9 @@ export function LearningTaskDetailPage() {
             />
           )}
           <div className="flex justify-between">
-            <Link to="/learning">
-              <Button variant="secondary">Back to Plan</Button>
-            </Link>
+            <LinkButton to="/learning" variant="secondary">
+              Back to Plan
+            </LinkButton>
             <Button
               disabled={notes.trim().length < 5 || submitMutation.isPending}
               onClick={() => submitMutation.mutate()}
