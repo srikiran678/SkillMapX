@@ -15,6 +15,7 @@ class TokenPrincipal:
     user_id: str
     email: str
     jwt_role: str
+    full_name: str = ""
 
 
 def _get_jwks_client(supabase_url: str) -> jwt.PyJWKClient:
@@ -90,8 +91,13 @@ def decode_supabase_jwt(token: str) -> TokenPrincipal:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token missing subject claim",
         )
+    user_meta = payload.get("user_metadata")
+    raw_name = ""
+    if isinstance(user_meta, dict):
+        raw_name = str(user_meta.get("full_name") or user_meta.get("name") or "").strip()
     return TokenPrincipal(
         user_id=str(user_id),
         email=str(email),
         jwt_role=str(payload.get("role", "authenticated")),
+        full_name=raw_name,
     )

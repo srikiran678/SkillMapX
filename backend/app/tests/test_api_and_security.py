@@ -396,3 +396,41 @@ async def test_market_skill_sync_imports_and_suggests_skills(test_app: dict) -> 
         assert resync.json()["created_skills_count"] == 0
     finally:
         app_ref.dependency_overrides.pop(careers_api.get_market_fetcher, None)
+
+
+@pytest.mark.asyncio
+async def test_google_oauth_jwt_provisions_profile_with_user_metadata_name(test_app):
+    import uuid
+    from datetime import UTC, datetime, timedelta
+
+    import jwt
+
+    from app.core.config import get_settings
+
+    client = test_app["client"]
+    now = datetime.now(UTC)
+    oauth_uid = str(uuid.uuid4())
+    oauth_token = jwt.encode(
+        {
+            "sub": oauth_uid,
+            "email": "priya.google@gmail.com",
+            "role": "authenticated",
+            "user_metadata": {"full_name": "Priya Nair", "avatar_url": "https://example.com/a.png"},
+            "iat": int(now.timestamp()),
+            "exp": int((now + timedelta(hours=1)).timestamp()),
+        },
+        get_settings().SUPABASE_JWT_SECRET,
+        algorithm="HS256",
+    )
+
+    resp = await client.get(
+        "/api/v1/auth/session",
+        headers={"Authorization": f"Bearer {oauth_token}"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["id"] == oauth_uid
+    assert body["email"] == "priya.google@gmail.com"
+    assert body["full_name"] == "Priya Nair"
+    assert body["role"] == "student"
+    assert body["onboarding_completed"] is False

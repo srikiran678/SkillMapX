@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AppRoutes } from '@/app/App'
 import { AuthProvider } from '@/lib/authContext'
 import { TEST_TOKEN_STORAGE_KEY } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
 
 function renderAt(initialRoute: string) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -64,7 +65,7 @@ describe('SkillMap X Landing, Auth, Recovery & Onboarding Suites', () => {
     renderAt('/login')
 
     expect(screen.getByText(/Welcome Back\./i)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Google/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Continue with Google/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Forgot password\?/i })).toHaveAttribute(
       'href',
       '/forgot-password',
@@ -88,10 +89,60 @@ describe('SkillMap X Landing, Auth, Recovery & Onboarding Suites', () => {
     expect(await screen.findByText(/No active password recovery session found/i)).toBeInTheDocument()
   })
 
-  it('does not render Google OAuth buttons on register or login', () => {
+  it('triggers Supabase Google OAuth from /login and /register cleanly', async () => {
+    const user = userEvent.setup()
+    expect(supabase).not.toBeNull()
+    const oauthSpy = vi
+      .spyOn(supabase!.auth, 'signInWithOAuth')
+      .mockResolvedValue({ data: { provider: 'google', url: 'https://accounts.google.com/mock' }, error: null })
+
     const { unmount } = renderAt('/register')
-    expect(screen.queryByRole('button', { name: /Google/i })).not.toBeInTheDocument()
+    const regGoogleBtn = screen.getByRole('button', { name: /Continue with Google/i })
+    expect(regGoogleBtn).toBeEnabled()
+    await user.click(regGoogleBtn)
+    expect(oauthSpy).toHaveBeenCalledWith({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: { prompt: 'select_account' },
+      },
+    })
     unmount()
+
+    renderAt('/login')
+    const loginGoogleBtn = screen.getByRole('button', { name: /Continue with Google/i })
+    await user.click(loginGoogleBtn)
+    expect(oauthSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('completes OAuth callback session exchange and redirects to onboarding cleanly', async () => {
+    expect(supabase).not.toBeNull()
+    vi.spyOn(supabase!.auth, 'getSession').mockResolvedValue({
+      data: { session: { access_token: 'google-oauth-jwt' } as never },
+      error: null,
+    })
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input).endsWith('/auth/session')) {
+        return new Response(
+          JSON.stringify({
+            id: 'u-google-1',
+            email: 'oauth.student@gmail.com',
+            full_name: 'OAuth Student',
+            role: 'student',
+            onboarding_completed: false,
+            target_career_id: null,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return new Response(JSON.stringify({ items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
+
+    renderAt('/auth/callback?code=pkce-demo-code')
+    expect(await screen.findByText(/Student Onboarding/i)).toBeInTheDocument()
   })
 
   it('handles OAuth callback error state cleanly at /auth/callback', async () => {

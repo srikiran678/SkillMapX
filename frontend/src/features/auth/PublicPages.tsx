@@ -9,19 +9,50 @@ import {
   Badge,
   Button,
   ErrorState,
+  GoogleAuthButton,
   LinkButton,
   PasswordField,
   PasswordStrengthMeter,
   SuccessNotice,
   SurfaceCard,
 } from '@/components/ui'
-import { apiRequest } from '@/lib/api'
+import { apiRequest, TEST_TOKEN_STORAGE_KEY } from '@/lib/api'
 import { useAuth } from '@/lib/authContext'
 import { supabase } from '@/lib/supabase'
 
 export { LandingPage } from './LandingPage'
 
 const REMEMBER_EMAIL_KEY = 'skillmap_x_remember_email'
+
+async function startGoogleOAuth(
+  setServerError: (msg: string | null) => void,
+  setGoogleLoading: (loading: boolean) => void,
+) {
+  setServerError(null)
+  if (!supabase) {
+    setServerError(
+      'Supabase Auth is not configured (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY missing).',
+    )
+    return
+  }
+  setGoogleLoading(true)
+  try {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: { prompt: 'select_account' },
+      },
+    })
+    if (error) {
+      setServerError(error.message)
+      setGoogleLoading(false)
+    }
+  } catch (err) {
+    setServerError(err instanceof Error ? err.message : 'Unable to start Google sign-in.')
+    setGoogleLoading(false)
+  }
+}
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -138,6 +169,7 @@ export function LoginPage() {
   const { isAuthenticated, isSupabaseReady, profile, refreshProfile } = useAuth()
   const navigate = useNavigate()
   const [serverError, setServerError] = useState<string | null>(null)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [rememberMe, setRememberMe] = useState(() =>
     Boolean(window.localStorage.getItem(REMEMBER_EMAIL_KEY)),
   )
@@ -220,6 +252,22 @@ export function LoginPage() {
 
             {serverError && <ErrorState message={serverError} />}
 
+            <div className="space-y-4">
+              <GoogleAuthButton
+                onClick={() => void startGoogleOAuth(setServerError, setGoogleLoading)}
+                isLoading={googleLoading}
+                disabled={!isSupabaseReady || isSubmitting}
+              />
+
+              <div className="relative flex items-center py-1">
+                <div className="w-full border-t border-[#1C2947]" />
+                <span className="shrink-0 bg-[#0B1224] px-3 text-[11px] uppercase tracking-wider text-slate-400">
+                  or continue with email
+                </span>
+                <div className="w-full border-t border-[#1C2947]" />
+              </div>
+            </div>
+
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <div>
                 <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-slate-300">
@@ -281,6 +329,7 @@ export function RegisterPage() {
   const { isAuthenticated, isSupabaseReady, profile, refreshProfile } = useAuth()
   const navigate = useNavigate()
   const [serverError, setServerError] = useState<string | null>(null)
+  const [googleLoading, setGoogleLoading] = useState(false)
 
   const {
     register,
@@ -367,6 +416,22 @@ export function RegisterPage() {
             )}
 
             {serverError && <ErrorState message={serverError} />}
+
+            <div className="space-y-4">
+              <GoogleAuthButton
+                onClick={() => void startGoogleOAuth(setServerError, setGoogleLoading)}
+                isLoading={googleLoading}
+                disabled={!isSupabaseReady || isSubmitting}
+              />
+
+              <div className="relative flex items-center py-1">
+                <div className="w-full border-t border-[#1C2947]" />
+                <span className="shrink-0 bg-[#0B1224] px-3 text-[11px] uppercase tracking-wider text-slate-400">
+                  or create with email
+                </span>
+                <div className="w-full border-t border-[#1C2947]" />
+              </div>
+            </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <div>
@@ -678,7 +743,12 @@ export function AuthCallbackPage() {
   useEffect(() => {
     let active = true
     async function finishOAuth() {
-      const oauthError = searchParams.get('error_description') || searchParams.get('error')
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+      const oauthError =
+        searchParams.get('error_description') ||
+        searchParams.get('error') ||
+        hashParams.get('error_description') ||
+        hashParams.get('error')
       if (oauthError) {
         if (active) setCallbackError(oauthError)
         return
@@ -687,22 +757,40 @@ export function AuthCallbackPage() {
         if (active) setCallbackError('Supabase Auth is not configured.')
         return
       }
+
+      // Check existing session first because detectSessionInUrl / React StrictMode may have
+      // already exchanged the PKCE code on mount.
+      let { data } = await supabase.auth.getSession()
       const code = searchParams.get('code')
-      if (code) {
+      if (!data.session && code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code)
         if (error && !error.message.toLowerCase().includes('already')) {
-          if (active) setCallbackError(error.message)
-          return
+          const retry = await supabase.auth.getSession()
+          if (!retry.data.session) {
+            if (active) setCallbackError(error.message)
+            return
+          }
+          data = retry.data
+        } else {
+          data = (await supabase.auth.getSession()).data
         }
       }
-      const { data } = await supabase.auth.getSession()
+
       if (!data.session) {
         if (active) setCallbackError('No OAuth session returned. Please try signing in again.')
         return
       }
+
+      window.localStorage.removeItem(TEST_TOKEN_STORAGE_KEY)
       const latest = await refreshProfile()
+      if (!latest) {
+        if (active) {
+          setCallbackError('Signed in with Google, but failed to load your SKILLMAP X profile.')
+        }
+        return
+      }
       if (active) {
-        navigate(latest?.onboarding_completed ? '/dashboard' : '/onboarding', { replace: true })
+        navigate(latest.onboarding_completed ? '/dashboard' : '/onboarding', { replace: true })
       }
     }
     void finishOAuth()

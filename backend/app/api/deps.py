@@ -33,10 +33,11 @@ async def get_current_profile(
     profile = result.scalar_one_or_none()
     if profile is None:
         email = principal.email or f"{principal.user_id}@placeholder.local"
+        fallback_name = email.split("@")[0] if "@" in email else "Student"
         profile = Profile(
             id=principal.user_id,
             email=email,
-            full_name=email.split("@")[0] if "@" in email else "Student",
+            full_name=principal.full_name.strip() or fallback_name,
             role="student",
         )
         db.add(profile)

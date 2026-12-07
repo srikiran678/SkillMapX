@@ -25,7 +25,7 @@ test('complete SkillMap X browser student journey (desktop & mobile)', async ({ 
   await expect(page.getByText(/Reset your password/i)).toBeVisible()
 
   await page.goto('/register')
-  await expect(page.getByRole('button', { name: /Google/i })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Continue with Google/i })).toBeVisible()
   await expect(page.getByText(/Verify your email address/i)).toHaveCount(0)
 
   // Inject signed E2E test JWT issued by e2e_backend.py
